@@ -1,6 +1,6 @@
 {
   "name": "install-vulkan-sdk-action",
-  "version": "1.8.1",
+  "version": "1.8.2",
   "private": true,
   "description": "A Github Action installing the Vulkan SDK and Runtime.",
   "author": "Jens A. Koch",
@@ -19,7 +19,8 @@
     "test": "jest --verbose --detectOpenHandles --runInBand",
     "test:cov": "jest --verbose --coverage",
     "test:nocache": "jest --verbose --detectOpenHandles --runInBand --no-cache",
-    "npm:audit": "npm audit --audit-level=high fix",
+    "npm:audit": "npm audit --audit-level=high",
+    "npm:audit_fix": "npm audit --audit-level=high fix",
     "npm:audit_json": "npm audit --json --audit-level=moderate > audit.json",
     "npm:outdated": "npm outdated",
     "npm:clean_install": "npm clean-install --no-audit --strict-peer-deps",
