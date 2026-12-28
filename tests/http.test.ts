@@ -12,6 +12,7 @@ jest.mock('@actions/core')
 
 describe('http', () => {
   let mockHead: jest.SpyInstance
+  const mockResume = jest.fn()
 
   beforeEach(() => {
     // Clear all mocks before each test
@@ -29,27 +30,31 @@ describe('http', () => {
     // Mock successful response
     mockHead.mockResolvedValue({
       message: {
-        statusCode: 200
+        statusCode: 200,
+        resume: mockResume
       }
-    } as httpm.HttpClientResponse)
+    } as unknown as httpm.HttpClientResponse)
 
     await isDownloadable('test-package', '1.0.0', 'https://example.com/test')
 
     expect(mockHead).toHaveBeenCalledWith('https://example.com/test')
     expect(core.info).toHaveBeenCalledWith('✔️ Http(200): The requested test-package 1.0.0 is downloadable.')
+    expect(mockResume).toHaveBeenCalledTimes(1)
   })
 
   it('should throw error for 404 status', async () => {
     // Mock 404 response
     mockHead.mockResolvedValue({
       message: {
-        statusCode: 404
+        statusCode: 404,
+        resume: mockResume
       }
-    } as httpm.HttpClientResponse)
+    } as unknown as httpm.HttpClientResponse)
 
     await expect(isDownloadable('test-package', '1.0.0', 'https://example.com/test')).rejects.toThrow(
       '❌ Http(Error): The requested test-package 1.0.0 is not downloadable using URL: https://example.com/test.'
     )
+    expect(mockResume).toHaveBeenCalledTimes(1)
   })
 
   it('should throw error for network failure', async () => {
@@ -63,9 +68,10 @@ describe('http', () => {
     // Mock response with undefined statusCode
     mockHead.mockResolvedValue({
       message: {
-        statusCode: undefined
+        statusCode: undefined,
+        resume: mockResume
       }
-    } as httpm.HttpClientResponse)
+    } as unknown as httpm.HttpClientResponse)
 
     await isDownloadable('test-package', '1.0.0', 'https://example.com/test')
 
@@ -77,9 +83,10 @@ describe('http', () => {
   it('should not throw for non-200/>=400 status like 301', async () => {
     mockHead.mockResolvedValue({
       message: {
-        statusCode: 301
+        statusCode: 301,
+        resume: mockResume
       }
-    } as httpm.HttpClientResponse)
+    } as unknown as httpm.HttpClientResponse)
 
     await expect(isDownloadable('test-package', '1.0.0', 'https://example.com/redirect')).resolves.toBeUndefined()
     expect(mockHead).toHaveBeenCalledWith('https://example.com/redirect')
@@ -119,12 +126,14 @@ describe('http.download', () => {
   })
 
   it('throws on 404', async () => {
+    const resume = jest.fn()
     const fakeRes = {
-      message: { statusCode: 404 },
+      message: { statusCode: 404, resume },
       readBody: async () => 'not found'
     }
     spyGet.mockResolvedValue(fakeRes)
     await expect(download('https://example.com/missing')).rejects.toThrow('Failed to download https://example.com/missing - HTTP status 404')
+    expect(resume).toHaveBeenCalledTimes(1)
   })
 
   it('throws on client error', async () => {
