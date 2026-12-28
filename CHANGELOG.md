@@ -11,6 +11,21 @@ All changes to the project will be documented in this file.
 
 - "It was a bright day in April, and the clocks were striking thirteen." - 1984
 
+## [1.8.3] - 2026-12-28
+
+### Added
+
+- `optional_components` now also accepts `com.lunarg.vulkan.core`, `com.lunarg.vulkan.usr` and, version-gated,
+  `com.lunarg.vulkan.kosmic` (SDK 1.4.335.0 up to, but not including, 1.4.363.0) and
+  `com.lunarg.vulkan.moltenvk` (SDK >= 1.4.370.0)
+
+### Fixed
+
+- `com.lunarg.vulkan.moltenvk` is now accepted as an optional component for Vulkan SDK >= 1.4.370.0
+  (MoltenVK became an optional component with SDK 1.4.370.0)
+- the SDK version is resolved before optional component validation, so version-specific
+  component ids are checked against the actual SDK version
+
 ## [1.8.2] - 2026-12-14
 
 ### Changed

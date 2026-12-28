@@ -117,6 +117,53 @@ describe('getInputs', () => {
 
     expect(result).toEqual(['com.lunarg.vulkan.x64', 'com.lunarg.vulkan.debug'])
   })
+
+  it('should accept com.lunarg.vulkan.moltenvk and com.lunarg.vulkan.core for SDK >= 1.4.370.0', () => {
+    const result = (require('../src/inputs') as typeof import('../src/inputs')).getInputVulkanOptionalComponents(
+      'com.lunarg.vulkan.moltenvk,com.lunarg.vulkan.core',
+      '1.4.370.0'
+    )
+
+    expect(result).toEqual(['com.lunarg.vulkan.moltenvk', 'com.lunarg.vulkan.core'])
+  })
+
+  it('should accept com.lunarg.vulkan.kosmic only for SDK versions where it exists (1.4.335.0 - 1.4.357.0)', () => {
+    // valid range
+    const inRange = (require('../src/inputs') as typeof import('../src/inputs')).getInputVulkanOptionalComponents(
+      'com.lunarg.vulkan.kosmic',
+      '1.4.357.0'
+    )
+    expect(inRange).toEqual(['com.lunarg.vulkan.kosmic'])
+
+    // too old
+    const tooOld = (require('../src/inputs') as typeof import('../src/inputs')).getInputVulkanOptionalComponents(
+      'com.lunarg.vulkan.kosmic',
+      '1.4.300.0'
+    )
+    expect(tooOld).toEqual([])
+
+    // too new (>= 1.4.363.0, where it became part of the core)
+    const tooNew = (require('../src/inputs') as typeof import('../src/inputs')).getInputVulkanOptionalComponents(
+      'com.lunarg.vulkan.kosmic',
+      '1.4.370.0'
+    )
+    expect(tooNew).toEqual([])
+
+    // moltenvk is not valid for 1.4.357.0
+    const moltenInvalid = (require('../src/inputs') as typeof import('../src/inputs')).getInputVulkanOptionalComponents(
+      'com.lunarg.vulkan.moltenvk',
+      '1.4.357.0'
+    )
+    expect(moltenInvalid).toEqual([])
+  })
+
+  it('should accept com.lunarg.vulkan.usr and com.lunarg.vulkan.core without a version', () => {
+    const result = (require('../src/inputs') as typeof import('../src/inputs')).getInputVulkanOptionalComponents(
+      'com.lunarg.vulkan.usr,com.lunarg.vulkan.core'
+    )
+
+    expect(result).toEqual(['com.lunarg.vulkan.usr', 'com.lunarg.vulkan.core'])
+  })
 })
 
 describe('cache_save_if parsing', () => {

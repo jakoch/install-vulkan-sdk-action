@@ -6,6 +6,7 @@
 import * as path from 'node:path'
 import * as core from '@actions/core'
 import * as platform from './platform'
+import * as versions from './versions'
 import * as versionsVulkan from './versions_vulkan'
 
 /**
@@ -76,13 +77,18 @@ export async function getInputs(): Promise<Inputs> {
     core.setSecret(inputGithubToken)
   }
 
+  // Resolve the SDK version up front (if "latest"), so that
+  // optional component validation can be version-aware.
+  const versionInput = await getInputVulkanVersion(inputVulkanVersion)
+  const version = versionInput === 'latest' ? await versionsVulkan.resolveVersion(versionInput) : versionInput
+
   const inputs = {
     // Vulkan SDK inputs
-    version: await getInputVulkanVersion(inputVulkanVersion),
+    version,
     destination: await getInputVulkanDestination(inputDestination),
     installRuntime: /true/i.test(inputInstallRuntime),
     installRuntimeOnly: /true/i.test(inputInstallRuntimeOnly),
-    optionalComponents: await getInputVulkanOptionalComponents(inputOptionalComponents),
+    optionalComponents: await getInputVulkanOptionalComponents(inputOptionalComponents, version),
     stripdown: /true/i.test(inputStripdown),
 
     // Caching inputs
@@ -222,31 +228,16 @@ export function getCacheSaveIf(inputCacheSaveIf: string): boolean {
  * list components on windows: "maintenancetool.exe list" or "installer.exe search"
  *
  * @param {string} optional_components
+ * @param {string} [version] - Optional SDK version. If provided, version-specific
+ *   components (e.g. com.lunarg.vulkan.kosmic, com.lunarg.vulkan.moltenvk) are
+ *   only accepted if they exist for that version.
  * @return {*}  {string[]}
  */
-export function getInputVulkanOptionalComponents(optionalComponents: string): string[] {
+export function getInputVulkanOptionalComponents(optionalComponents: string, version?: string): string[] {
   // the user didnt provide any optional components
   if (!optionalComponents) {
     return []
   }
-
-  // the user provided optional components, so we need to validate them
-  // against an allowlist of components
-
-  const optionalComponentsAllowlist: string[] = [
-    'com.lunarg.vulkan.32bit',
-    'com.lunarg.vulkan.sdl2',
-    'com.lunarg.vulkan.glm',
-    'com.lunarg.vulkan.volk',
-    'com.lunarg.vulkan.vma',
-    'com.lunarg.vulkan.debug32',
-    'com.lunarg.vulkan.arm64',
-    'com.lunarg.vulkan.x64',
-    'com.lunarg.vulkan.ios',
-    // components of old installers
-    'com.lunarg.vulkan.thirdparty',
-    'com.lunarg.vulkan.debug'
-  ]
 
   const inputComponents: string[] = optionalComponents
     .split(',')
@@ -254,20 +245,90 @@ export function getInputVulkanOptionalComponents(optionalComponents: string): st
     .filter(Boolean)
 
   const invalidInputComponents: string[] = inputComponents.filter(
-    item => optionalComponentsAllowlist.includes(item) === false
+    item => isValidOptionalComponent(item, version) === false
   )
   if (invalidInputComponents.length) {
     core.info(`❌ Please remove the following invalid optional_components: ${invalidInputComponents}`)
   }
 
   const validInputComponents: string[] = inputComponents.filter(
-    item => optionalComponentsAllowlist.includes(item) === true
+    item => isValidOptionalComponent(item, version) === true
   )
   if (validInputComponents.length) {
     core.info(`✔️ Installing Optional Components: ${validInputComponents}`)
   }
 
   return validInputComponents
+}
+
+/**
+ * Components that are valid for all SDK versions.
+ *
+ * These are either legacy components of old installers or components that
+ * exist as optional components for every recent SDK version.
+ */
+const alwaysAllowedComponents: string[] = [
+  'com.lunarg.vulkan.32bit',
+  'com.lunarg.vulkan.sdl2',
+  'com.lunarg.vulkan.glm',
+  'com.lunarg.vulkan.volk',
+  'com.lunarg.vulkan.vma',
+  'com.lunarg.vulkan.debug32',
+  'com.lunarg.vulkan.arm64',
+  'com.lunarg.vulkan.x64',
+  'com.lunarg.vulkan.ios',
+  // macOS: the core component is required for a working SDK install
+  // (since SDK 1.4.370.0 it is no longer installed by default)
+  'com.lunarg.vulkan.core',
+  // macOS: system wide installation of loader, ICDs and tools
+  'com.lunarg.vulkan.usr',
+  // components of old installers
+  'com.lunarg.vulkan.thirdparty',
+  'com.lunarg.vulkan.debug'
+]
+
+/**
+ * Components that only exist as optional components for certain SDK versions.
+ *
+ * Each entry defines a version range (minVersion inclusive, maxVersion exclusive).
+ */
+const versionSpecificComponents: Array<{ id: string; minVersion: string; maxVersion?: string }> = [
+  // KosmicKrisp was a separate optional component from SDK 1.4.335.0
+  // up to (but not including) 1.4.363.0. From SDK 1.4.363.1 onwards it
+  // is part of the core component.
+  { id: 'com.lunarg.vulkan.kosmic', minVersion: '1.4.335.0', maxVersion: '1.4.363.0' },
+  // MoltenVK became an optional component with SDK 1.4.370.0
+  { id: 'com.lunarg.vulkan.moltenvk', minVersion: '1.4.370.0' }
+]
+
+/**
+ * Checks if a component id is a valid optional component for the given version.
+ *
+ * @param {string} item - The component id to check.
+ * @param {string} [version] - The SDK version. If not provided, only
+ *   always-allowed components are accepted.
+ * @return {*}  {boolean}
+ */
+export function isValidOptionalComponent(item: string, version?: string): boolean {
+  if (alwaysAllowedComponents.includes(item)) {
+    return true
+  }
+
+  return versionSpecificComponents.some(component => {
+    if (component.id !== item) {
+      return false
+    }
+    if (version === undefined || version === '' || !/^\d+\.\d+\.\d+\.\d+$/.test(version)) {
+      return false
+    }
+    if (versions.compare(version, component.minVersion) < 0) {
+      return false
+    }
+    if (component.maxVersion !== undefined && versions.compare(version, component.maxVersion) >= 0) {
+      return false
+    }
+    return true
+  })
 }
 
 /**

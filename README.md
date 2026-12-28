@@ -118,6 +118,28 @@ The GitHub token is needed by this action to fetch release information via the A
 On Linux ARM the action reads the `jakoch/vulkan-sdk-arm` releases list to find the
 newest version with an asset for your Ubuntu version.
 
+#### List of Optional Components
+
+The following components can be used with the `optional_components` input (comma-separated).
+
+| Component                      | Description                                                                                                          | Valid for                        |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| `com.lunarg.vulkan.32bit`      | 32-bit components of old installers (legacy)                                                                         | all                              |
+| `com.lunarg.vulkan.sdl2`       | SDL2/SDL3 library                                                                                                    | all                              |
+| `com.lunarg.vulkan.glm`        | GLM (3D Math Library) headers                                                                                        | all                              |
+| `com.lunarg.vulkan.volk`       | Volk (Vulkan Meta Loader) library                                                                                    | all                              |
+| `com.lunarg.vulkan.vma`        | Vulkan Memory Allocator library                                                                                      | all                              |
+| `com.lunarg.vulkan.debug32`    | debug32 components of old installers (legacy)                                                                        | all                              |
+| `com.lunarg.vulkan.arm64`      | ARM64 components of old installers (legacy)                                                                          | all                              |
+| `com.lunarg.vulkan.x64`        | x64 components of old installers (legacy)                                                                            | all                              |
+| `com.lunarg.vulkan.ios`        | iOS support libraries                                                                                                | all                              |
+| `com.lunarg.vulkan.core`       | Vulkan SDK core component (required for a working SDK install; no longer installed by default with SDK >= 1.4.370.0) | all                              |
+| `com.lunarg.vulkan.usr`        | macOS only: copy loader, ICDs and tools into system wide `/usr` locations                                            | all (macOS)                      |
+| `com.lunarg.vulkan.thirdparty` | legacy components of old installers                                                                                  | all                              |
+| `com.lunarg.vulkan.debug`      | debug components of old installers (legacy)                                                                          | all                              |
+| `com.lunarg.vulkan.kosmic`     | macOS only: KosmicKrisp Vulkan on Metal driver                                                                       | `>= 1.4.335.0` and `< 1.4.363.0` |
+| `com.lunarg.vulkan.moltenvk`   | macOS only: MoltenVK Vulkan on Metal library; valid for SDK `>= 1.4.370.0`                                           | `>= 1.4.370.0`                   |
+
 #### Caching
 
 The action supports caching the Vulkan SDK using Github Actions cache.
