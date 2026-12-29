@@ -20,6 +20,7 @@ export async function download(url: string): Promise<string> {
   const response = await client.get(url)
   const statusCode = response.message.statusCode
   if (statusCode !== undefined && statusCode >= 400) {
+    response.message.resume()
     throw new Error(`Failed to download ${url} - HTTP status ${statusCode}`)
   }
   return response.readBody()
@@ -37,6 +38,7 @@ export async function isDownloadable(name: string, version: string, url: string)
   try {
     const HttpClientResponse = await client.head(url)
     const statusCode = HttpClientResponse.message.statusCode
+    HttpClientResponse.message.resume()
     if (statusCode !== undefined) {
       if (statusCode >= 400) {
         throw new Error(`❌ Http(Error): The requested ${name} ${version} is not downloadable using URL: ${url}.`)
