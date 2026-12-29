@@ -11,6 +11,14 @@ All changes to the project will be documented in this file.
 
 - "It was a bright day in April, and the clocks were striking thirteen." - 1984
 
+## [1.8.4] - 2026-12-29
+
+### Fixed
+
+- Fix action hanging after completion by draining unused HTTP response bodies
+  with response.message.resume() to release keep-alive sockets.
+  [#619](https://github.com/jakoch/install-vulkan-sdk-action/issues/619)
+
 ## [1.8.3] - 2026-12-28
 
 ### Added
@@ -392,7 +400,9 @@ All changes to the project will be documented in this file.
 
 <!-- Section for Reference Links -->
 
-[vNext]: https://github.com/jakoch/install-vulkan-sdk-action/compare/v1.8.2...HEAD
+[vNext]: https://github.com/jakoch/install-vulkan-sdk-action/compare/v1.8.4...HEAD
+[1.8.4]: https://github.com/jakoch/install-vulkan-sdk-action/compare/v1.8.3...v1.8.4
+[1.8.3]: https://github.com/jakoch/install-vulkan-sdk-action/compare/v1.8.2...v1.8.3
 [1.8.2]: https://github.com/jakoch/install-vulkan-sdk-action/compare/v1.8.1...v1.8.2
 [1.8.1]: https://github.com/jakoch/install-vulkan-sdk-action/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/jakoch/install-vulkan-sdk-action/compare/v1.7.0...v1.8.0
